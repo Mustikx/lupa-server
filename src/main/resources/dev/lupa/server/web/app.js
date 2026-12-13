@@ -659,7 +659,7 @@ function connectView() {
     note += " Put the lupa-agent folder in the image as for Docker, then set these on the container. Use the server's service address, not 127.0.0.1.";
     text = "env:\n  - { name: LUPA_SERVER, value: \"" + address + "\" }\n  - { name: LUPA_APP, value: my-app }\n  - { name: LUPA_AGENT_KEY, value: \"" + key + "\" }\ncommand: [\"/lupa/lupa\", \"run\", \"--\", \"" + asList(tail) + "\"]";
   } else {
-    note += " Unpack lupa-agent.zip next to the program.";
+    note += " Download lupa-agent.zip from the GitHub releases (or run ./scripts/build.sh from a checkout) and unpack it next to the program.";
     text = "./lupa-agent/lupa run --server " + address + " --app my-app --key " + key + " -- " + tail;
   }
   const other = el("section", "panelbox");
