@@ -134,7 +134,11 @@ function left(probe) {
   return seconds <= 0 ? "" : seconds >= 90 ? Math.round(seconds / 60) + " min left" : seconds + " s left";
 }
 
-function counted(probe) { return kind(probe) === "blk" ? probe.hits.toLocaleString() + (probe.hits === 1 ? " line captured" : " lines captured") : plural(probe.hits, "capture"); }
+function counted(probe) {
+  if (kind(probe) !== "blk") { return plural(probe.hits, "capture"); }
+  const lines = probe.hits.toLocaleString() + (probe.hits === 1 ? " line" : " lines");
+  return view.watchId === probe.id && runs.length > 0 ? lines + " in " + plural(runs.length, "run") : lines + " captured";
+}
 
 // ---- turning captured events into runs ----
 
