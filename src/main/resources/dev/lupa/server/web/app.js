@@ -221,6 +221,19 @@ function entry(run) {
 
 const currentRun = () => runs.find((run) => run.id === runId) || null;
 const watchOpen = () => (view.name === "class" && view.watchId ? probes.find((probe) => probe.id === view.watchId) : null);
+let autoWatchPending = false;
+function pickCapturedWatch(className) {
+  return [...appProbes()].reverse().find((probe) => probe["class"] === className && probe.hits > 0) || null;
+}
+function maybeAutoSelectWatch() {
+  if (!autoWatchPending || view.name !== "class" || view.watchId || !probes.length) { return false; }
+  const found = pickCapturedWatch(view.className);
+  autoWatchPending = false;
+  if (!found) { return false; }
+  view.watchId = found.id;
+  history.replaceState(null, "", "#/class/" + encodeURIComponent(view.className) + "/" + encodeURIComponent(found.id));
+  return true;
+}
 
 // ---- moving between views ----
 
@@ -265,9 +278,11 @@ async function mount() {
     if (!cls || cls.name !== view.className) {
       cls = { name: view.className, source: null, outline: null };
       runs = []; runsFor = null; runId = null;
+      autoWatchPending = !view.watchId;
       remember(view.className);
       loadClass(cls);
     }
+    maybeAutoSelectWatch();
     if (runsFor !== view.watchId) { runs = []; runsFor = view.watchId; runId = null; runMode = "path"; }
     await loadRuns();
   }
@@ -325,7 +340,10 @@ async function refresh() {
       if (names.includes(before)) { select.value = before; }
     }
     probes = await api("/probes");
-    if (view.name === "class") { await loadRuns(); }
+    if (view.name === "class") {
+      if (maybeAutoSelectWatch() && runsFor !== view.watchId) { runs = []; runsFor = view.watchId; runId = null; runMode = "path"; }
+      await loadRuns();
+    }
     if (view.name === "requests") { await loadRequests(); }
     if (connecting()) { await loadFound(); }
     const app = apps.find((candidate) => candidate.app === currentApp());
